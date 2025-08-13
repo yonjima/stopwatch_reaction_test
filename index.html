@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ストップウォッチ反射神経テスト</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            text-align: center;
+            padding: 20px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .game-area {
+            background: white;
+            border-radius: 20px;
+            padding: 40px 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .message {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .main-button {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 auto;
+            display: block;
+            user-select: none;
+        }
+
+        .btn-ready {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-ready:hover {
+            background: #5a6268;
+            transform: scale(1.05);
+        }
+
+        .btn-waiting {
+            background: #007bff;
+            color: white;
+            cursor: not-allowed;
+        }
+
+        .btn-click {
+            background: #dc3545;
+            color: white;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .btn-disabled {
+            background: #e9ecef;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .results {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .results h2 {
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .current-time {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 15px;
+        }
+
+        .average-time {
+            font-size: 1.2rem;
+            color: #28a745;
+            margin-bottom: 15px;
+        }
+
+        .history {
+            margin-bottom: 15px;
+        }
+
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            border: 1px solid #dee2e6;
+        }
+
+        .reset-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s ease;
+        }
+
+        .reset-btn:hover {
+            background: #5a6268;
+        }
+
+        .error-message {
+            color: #dc3545;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        @media (max-width: 480px) {
+            .main-button {
+                width: 150px;
+                height: 150px;
+                font-size: 1.2rem;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .message {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ ストップウォッチ反射神経テスト ⚡</h1>
+        
+        <div class="game-area">
+            <div class="message" id="message">スタートを押してね！</div>
+            <button class="main-button btn-ready" id="mainButton">スタート</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>📊 結果</h2>
+            <div class="current-time" id="currentTime">---</div>
+            <div class="average-time" id="averageTime">平均: ---</div>
+            <div class="history">
+                <strong>履歴:</strong>
+                <div class="history-list" id="historyList"></div>
+            </div>
+            <button class="reset-btn" id="resetBtn">リセット</button>
+        </div>
+    </div>
+
+    <script>
+        class ReflexGame {
+            constructor() {
+                this.state = 'ready';
+                this.startTime = 0;
+                this.endTime = 0;
+                this.reactionTimes = [];
+                this.timeoutID = null;
+                
+                this.messageEl = document.getElementById('message');
+                this.buttonEl = document.getElementById('mainButton');
+                this.currentTimeEl = document.getElementById('currentTime');
+                this.averageTimeEl = document.getElementById('averageTime');
+                this.historyListEl = document.getElementById('historyList');
+                this.resetBtnEl = document.getElementById('resetBtn');
+                
+                this.initEventListeners();
+            }
+
+            initEventListeners() {
+                this.buttonEl.addEventListener('click', () => this.handleButtonClick());
+                this.resetBtnEl.addEventListener('click', () => this.reset());
+                
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.handleButtonClick();
+                    }
+                });
+            }
+
+            handleButtonClick() {
+                switch(this.state) {
+                    case 'ready':
+                        this.start();
+                        break;
+                    case 'waiting':
+                        this.handleEarlyClick();
+                        break;
+                    case 'click':
+                        this.stop();
+                        break;
+                }
+            }
+
+            start() {
+                this.state = 'waiting';
+                this.messageEl.textContent = '待って...';
+                this.buttonEl.textContent = '待機中';
+                this.buttonEl.className = 'main-button btn-waiting';
+                
+                const randomDelay = Math.random() * 3000 + 2000; // 2-5秒
+                this.timeoutID = setTimeout(() => this.goSignal(), randomDelay);
+            }
+
+            goSignal() {
+                this.state = 'click';
+                this.startTime = Date.now();
+                this.messageEl.textContent = 'STOP!';
+                this.buttonEl.textContent = 'STOP!';
+                this.buttonEl.className = 'main-button btn-click';
+            }
+
+            stop() {
+                this.endTime = Date.now();
+                const reactionTime = this.endTime - this.startTime;
+                
+                this.reactionTimes.push(reactionTime);
+                if (this.reactionTimes.length > 10) {
+                    this.reactionTimes.shift(); // 最大10件まで保持
+                }
+                
+                this.displayResult(reactionTime);
+                this.resetToReady();
+            }
+
+            handleEarlyClick() {
+                clearTimeout(this.timeoutID);
+                this.messageEl.innerHTML = '<span class="error-message">フライング！</span>';
+                this.buttonEl.textContent = 'もう一度';
+                this.buttonEl.className = 'main-button btn-disabled';
+                
+                setTimeout(() => {
+                    this.resetToReady();
+                }, 2000);
+            }
+
+            resetToReady() {
+                this.state = 'ready';
+                this.messageEl.textContent = 'スタートを押してね！';
+                this.buttonEl.textContent = 'スタート';
+                this.buttonEl.className = 'main-button btn-ready';
+            }
+
+            displayResult(reactionTime) {
+                this.currentTimeEl.textContent = `${reactionTime}ms`;
+                
+                const average = Math.round(this.reactionTimes.reduce((a, b) => a + b, 0) / this.reactionTimes.length);
+                this.averageTimeEl.textContent = `平均: ${average}ms (${this.reactionTimes.length}回)`;
+                
+                this.updateHistory();
+            }
+
+            updateHistory() {
+                this.historyListEl.innerHTML = '';
+                this.reactionTimes.forEach((time, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'history-item';
+                    item.textContent = `${time}ms`;
+                    this.historyListEl.appendChild(item);
+                });
+            }
+
+            reset() {
+                if (this.timeoutID) {
+                    clearTimeout(this.timeoutID);
+                }
+                
+                this.reactionTimes = [];
+                this.currentTimeEl.textContent = '---';
+                this.averageTimeEl.textContent = '平均: ---';
+                this.historyListEl.innerHTML = '';
+                this.resetToReady();
+            }
+        }
+
+        // ゲーム開始
+        document.addEventListener('DOMContentLoaded', () => {
+            new ReflexGame();
+        });
+    </script>
+</body>
+</html>
